@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CINDERKEEP — String the Fire. Hold the Night.</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<!-- ============ TITLE SCREEN ============ -->
+<div id="title" class="overlay">
+  <div class="card title-card">
+    <div class="eyebrow">A SURVIVAL GAME &middot; DAY &amp; NIGHT &middot; HOLD THE LIGHT</div>
+    <h1 class="game-title">CINDERKEEP</h1>
+    <p class="tagline">STRING THE FIRE. HOLD THE NIGHT.</p>
+    <p class="pitch">You are the last Pyrekeeper of a burnt-out mountain hold. Chop, haul and
+      plant Ember Pylons &mdash; snap blazing Firelines through the frozen dark &mdash;
+      and survive five nights until the dawn reclaims the keep.</p>
+    <button id="btn-start" class="btn primary">IGNITE THE HEARTH</button>
+    <div class="micro-legend"><span><b>WASD</b> Move</span><span><b>LMB</b> Chop / Strike</span><span><b>4</b> Plant Fireline Pylons</span><span><b>C</b> Craft</span></div>
+    <div class="title-foot"><span id="best-badge">BEST: &mdash;</span><button id="btn-mute-title" class="icon-btn" title="Mute (M)">&#128266;</button></div>
+  </div>
+</div>
+
+<!-- ============ HUD ============ -->
+<div id="hud" class="hidden">
+  <div id="vitals">
+    <div class="bar-row"><span class="bar-ico hp">&#10084;</span><div class="bar hp"><div id="bar-hp" class="fill"></div><span id="num-hp" class="bar-num">100/100</span></div><span class="bar-label">HEALTH</span></div>
+    <div class="bar-row"><span class="bar-ico warm">&#9832;</span><div class="bar warm"><div id="bar-warm" class="fill"></div><span id="num-warm" class="bar-num">100/100</span></div><span class="bar-label">WARMTH</span></div>
+    <div class="bar-row"><span class="bar-ico hung">&#127839;</span><div class="bar hung"><div id="bar-hung" class="fill"></div><span id="num-hung" class="bar-num">100/100</span></div><span class="bar-label">HUNGER</span></div>
+    <div class="bar-row thin"><span class="bar-ico stam">&#9889;</span><div class="bar stam"><div id="bar-stam" class="fill"></div></div><span class="bar-label">STAMINA</span></div>
+  </div>
+
+  <div id="daypill">
+    <div id="day-label">DAY 1 &middot; DAY</div>
+    <div id="day-clock">0:50</div>
+    <div class="celestial"><div id="cel-pip"></div></div>
+    <div id="fuel-row"><span class="flame-ico">&#128293;</span><div class="bar fuel"><div id="bar-fuel" class="fill"></div></div><span id="num-fuel">FUEL 70%</span><span id="num-lines" class="pill">FIRELINES: 0</span></div>
+  </div>
+
+  <div id="topright">
+    <div id="score-box">SCORE <b id="num-score">0</b></div>
+    <canvas id="minimap" width="116" height="116"></canvas>
+    <div class="tr-btns"><button id="btn-pause" class="icon-btn" title="Pause (P)">II</button><button id="btn-mute" class="icon-btn" title="Mute (M)">&#128266;</button></div>
+  </div>
+
+  <div id="bottombar">
+    <div id="res-strip">
+      <span class="res" title="Wood">&#127795; <b id="r-wood">2</b></span>
+      <span class="res" title="Stone">&#129704; <b id="r-stone">1</b></span>
+      <span class="res" title="Iron">&#9670; <b id="r-iron">0</b></span>
+      <span class="res" title="Frostberries">&#127826; <b id="r-berry">2</b></span>
+      <span class="res" title="Ashen Shards">&#10022; <b id="r-shard">0</b></span>
+      <span class="res eat" title="Eat best food (Q)">[Q] Eat (<b id="r-food">2</b>)</span>
+    </div>
+    <div id="hotbar"></div>
+    <div id="side-btns">
+      <button id="btn-craft" class="btn small">CRAFT [C]<span id="craft-dot" class="dot hidden"></span></button>
+      <button id="btn-nova" class="btn small">NOVA [F]<span id="nova-cd" class="cd"></span></button>
+    </div>
+  </div>
+
+  <div id="banner" class="hidden"></div>
+  <div id="toast"></div>
+</div>
+
+<!-- ============ CRAFTING DRAWER ============ -->
+<div id="drawer" class="hidden">
+  <div class="drawer-head"><span>CRAFTING &amp; UPGRADES</span><button id="btn-close-drawer" class="icon-btn">&times;</button></div>
+  <div class="tabs"><button data-tab="gear" class="tab active">GEAR</button><button data-tab="build" class="tab">BUILD</button><button data-tab="camp" class="tab">CAMP</button></div>
+  <div id="recipe-list"></div>
+  <div class="drawer-foot">Resources stack infinitely. Weapons auto-equip into their hotbar slot. Structures draw from your resource pool on placement.</div>
+</div>
+
+<!-- ============ PAUSE ============ -->
+<div id="pause" class="overlay hidden">
+  <div class="card small-card">
+    <h2>PAUSED</h2>
+    <p id="pause-sub">Day 1 &middot; 00:00</p>
+    <button id="btn-resume" class="btn primary">RESUME (Esc)</button>
+    <button id="btn-restart" class="btn">RESTART RUN</button>
+    <button id="btn-audio" class="btn">AUDIO: ON</button>
+    <div class="controls-ref">
+      <span>WASD move</span><span>LMB chop / strike / place</span><span>RMB stoke / repair</span>
+      <span>Space dash</span><span>Shift sprint</span><span>E forage / roast</span>
+      <span>Q eat</span><span>F Cinder Nova</span><span>1&ndash;6 hotbar</span><span>C craft</span>
+    </div>
+  </div>
+</div>
+
+<!-- ============ GAME OVER / VICTORY ============ -->
+<div id="endscreen" class="overlay hidden">
+  <div class="card end-card">
+    <h2 id="end-title">THE HEARTH WENT COLD</h2>
+    <p id="end-cause"></p>
+    <div class="end-score-row"><div id="end-rank" class="rank">C</div><div><div class="end-score-label">FINAL SCORE</div><div id="end-score">0</div><div id="end-best" class="new-best hidden">NEW BEST!</div></div></div>
+    <table id="end-breakdown"></table>
+    <div id="end-stats" class="end-stats"></div>
+    <div class="end-btns">
+      <button id="btn-again" class="btn primary">PLAY AGAIN (Enter)</button>
+      <button id="btn-endless" class="btn hidden">CONTINUE ENDLESS</button>
+      <button id="btn-title" class="btn">TITLE SCREEN</button>
+    </div>
+  </div>
+</div>
+
+<script src="game.js"></script>
+</body>
+</html>
