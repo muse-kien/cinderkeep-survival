@@ -15,8 +15,10 @@ export const keys = {};
 export const mouse = { x: 0, y: 0, wx: 0, wy: 0, lmb: false, rmb: false };
 
 // freshState(seed) — a brand-new run. Creating a state also reseeds the
-// shared gameplay PRNG stream, so everything after worldgen (particles,
-// combat rolls, AI jitter) reproduces exactly for the same seed.
+// shared gameplay PRNG stream, so everything after worldgen (combat
+// rolls, AI jitter, spawn placement) reproduces exactly for the same
+// seed. Cosmetic draws (particles, shake, audio noise) use the separate
+// fxRng stream in rng.js and are never reseeded by a run.
 export function freshState(seed) {
   setRngSeed(seed);
   return {

@@ -6,7 +6,7 @@
 import { S } from '../core/state.js';
 import { CX, CY, ARENA_R } from '../core/palette.js';
 import { clamp, dist, distToSegment } from '../core/utils.js';
-import { rng, shuffle } from '../core/rng.js';
+import { rng, fxRng, shuffle } from '../core/rng.js';
 import { AU } from '../core/audio.js';
 import { burst, banner, toast, addFloat, addTrauma } from '../systems/particles.js';
 import { firelinesCache, firelineDps, refreshFirelines } from '../world/map.js';
@@ -77,7 +77,9 @@ export function updateEnemies(dt) {
     for (const l of firelinesCache) {
       if (distToSegment(e.x, e.y, l.ax, l.ay, l.bx, l.by) < 14) {
         e.hp -= firelineDps() * dt; slowed = true;
-        if (rng() < dt * 8) burst(e.x, e.y, 2, '#FF8C24', 90);
+        // flame sparks are purely visual: gate them on the cosmetic fx
+        // stream so per-frame consumption stays out of the gameplay one
+        if (fxRng() < dt * 8) burst(e.x, e.y, 2, '#FF8C24', 90);
         break;
       }
     }

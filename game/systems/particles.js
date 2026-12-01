@@ -4,13 +4,16 @@
 
 import { S } from '../core/state.js';
 import { clamp } from '../core/utils.js';
-import { rng } from '../core/rng.js';
+import { fxRng } from '../core/rng.js';
 
+// Particles are purely visual — nothing in the game logic reads them
+// back — so their draws come from the cosmetic fx stream, keeping the
+// gameplay stream's consumption independent of effect counts.
 export function burst(x, y, n, color, speed) {
   for (let i = 0; i < n; i++) {
     if (S.particles.length >= 320) return;
-    const a = rng() * Math.PI * 2, sp = speed * (0.3 + rng() * 0.7);
-    S.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 30, life: 0.3 + rng() * 0.5, max: 0.8, color, size: 2 + rng() * 3 });
+    const a = fxRng() * Math.PI * 2, sp = speed * (0.3 + fxRng() * 0.7);
+    S.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 30, life: 0.3 + fxRng() * 0.5, max: 0.8, color, size: 2 + fxRng() * 3 });
   }
 }
 

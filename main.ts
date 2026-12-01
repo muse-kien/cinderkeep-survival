@@ -4,16 +4,20 @@
 // game (game/) and the real gameplay screenshots (screenshots/) from beside
 // this file into the output directory, then writes output/dossier.json — the
 // summary the judge reads — using the vendored make.fun library. The game
-// itself is plain static files: game/index.html opens in a desktop browser
-// and plays offline, no network request, no build step.
+// itself is plain static files with no build step, served over HTTP for
+// play and screenshot capture: run `node serve.ts` and open
+// http://localhost:8080 (the ES modules are loaded over HTTP, so do not
+// expect it to run from a file:// URL).
 //
 // v2 layout: the game is a set of small ES modules under game/ — core/
 // (seeded PRNG, utils, palettes, state, procedural audio), world/ (seeded
 // worldgen + Firelines), entities/ (the five shade types), systems/
 // (crafting, combat, day/night cycle, particles, score), ui/ (HUD +
-// canvas renderer) and main.js as the browser entry. Every random roll
-// flows through the seeded mulberry32 PRNG, so runs and demo screenshots
-// are deterministic; test.mjs at the repo root covers the pure modules.
+// canvas renderer) and main.js as the browser entry. Worldgen and the
+// simulation streams run on the seeded mulberry32 PRNG and are
+// reproducible for a given seed; live play advances on frame-time dt
+// rather than a fixed tick, so a real-time run is not a frame-exact
+// replay. test.mjs at the repo root covers the pure modules.
 //
 // Local run (outside the grader's container, MAKEFUN_OUTPUT_DIR stands in
 // for /output):

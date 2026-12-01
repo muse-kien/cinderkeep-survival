@@ -1,9 +1,11 @@
 // CINDERKEEP core — 100% procedural WebAudio: wind bed, noise bursts,
-// tones and the named SFX table. All noise comes from the seeded PRNG, so
-// even the soundscape is deterministic. The AudioContext is only created
-// inside init() (a user gesture in the browser); importing is DOM-free.
+// tones and the named SFX table. All noise comes from the cosmetic fx
+// PRNG stream (fxRng), never the gameplay stream: how much noise gets
+// drawn depends on sample rate and mute state, and that must not perturb
+// gameplay randomness. The AudioContext is only created inside init()
+// (a user gesture in the browser); importing is DOM-free.
 
-import { rng } from './rng.js';
+import { fxRng } from './rng.js';
 
 export const AU = {
   ctx: null, master: null, muted: false, windGain: null, windFilter: null, crackleT: 0,
@@ -19,7 +21,7 @@ export const AU = {
       const len = this.ctx.sampleRate * 2;
       const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
       const d = buf.getChannelData(0);
-      for (let i = 0; i < len; i++) d[i] = rng() * 2 - 1;
+      for (let i = 0; i < len; i++) d[i] = fxRng() * 2 - 1;
       const src = this.ctx.createBufferSource();
       src.buffer = buf; src.loop = true;
       this.windFilter = this.ctx.createBiquadFilter();
@@ -55,7 +57,7 @@ export const AU = {
       const len = Math.max(1, Math.floor(this.ctx.sampleRate * dur));
       const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
       const d = buf.getChannelData(0);
-      for (let i = 0; i < len; i++) d[i] = rng() * 2 - 1;
+      for (let i = 0; i < len; i++) d[i] = fxRng() * 2 - 1;
       const src = this.ctx.createBufferSource(); src.buffer = buf;
       const f = this.ctx.createBiquadFilter(); f.type = type || 'bandpass'; f.frequency.value = filterFreq; f.Q.value = q || 1;
       const g = this.ctx.createGain();
@@ -91,8 +93,8 @@ export const AU = {
     if (!this.ctx || this.muted) return;
     this.crackleT -= dt;
     if (this.crackleT <= 0) {
-      this.crackleT = 0.12 + rng() * 0.3;
-      if (nearFire && rng() < 0.7) this.noise(0.006, 5200, 2, 0.05 + rng() * 0.06, 'highpass');
+      this.crackleT = 0.12 + fxRng() * 0.3;
+      if (nearFire && fxRng() < 0.7) this.noise(0.006, 5200, 2, 0.05 + fxRng() * 0.06, 'highpass');
     }
   },
 };

@@ -8,7 +8,7 @@
 import { S, setS, freshState, keys, mouse } from './core/state.js';
 import { CX, CY, ARENA_R } from './core/palette.js';
 import { clamp, dist } from './core/utils.js';
-import { rng, DEFAULT_SEED } from './core/rng.js';
+import { fxRng, DEFAULT_SEED } from './core/rng.js';
 import { AU } from './core/audio.js';
 import { genWorld, refreshFirelines, nearFire } from './world/map.js';
 import { burst, banner } from './systems/particles.js';
@@ -90,8 +90,8 @@ function update(dt) {
   S.particles = S.particles.filter(pt => pt.life > 0);
   for (const f of S.floats) { f.life -= dt; f.y -= 34 * dt; }
   S.floats = S.floats.filter(f => f.life > 0);
-  // hearth embers ambient (seeded)
-  if (rng() < dt * 6 && S.hearth.fuel > 0) burst(CX + (rng() - 0.5) * 30, CY - 6, 1, '#FF9429', 40);
+  // hearth embers ambient (purely visual: cosmetic fx stream)
+  if (fxRng() < dt * 6 && S.hearth.fuel > 0) burst(CX + (fxRng() - 0.5) * 30, CY - 6, 1, '#FF9429', 40);
   // audio ambience
   AU.crackle(dt, nearFire(p.x, p.y));
   if (AU.windFilter) AU.windFilter.frequency.value = S.phase === 'night' ? 700 : S.phase === 'dusk' ? 500 : 320;
@@ -182,11 +182,23 @@ export function applyDemo(demo) {
 
 function blurActive() { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }
 
+// Run seeds: a normal run with no explicit seed uses DEFAULT_SEED +
+// runIndex, so consecutive runs in one page session get different worlds
+// (v1 picked a fresh seed per run; a single fixed seed for every run was
+// drift). runIndex counts seedless startRun calls only — demo modes seed
+// themselves inside applyDemo() and never consume it. ?seed=N, parsed in
+// boot() into urlSeed, acts as the explicit seed for normal runs.
+let runIndex = 0;
+let urlSeed = null;
+
 function startRun(seed) {
   blurActive();
-  // Fixed default seed: a normal run is deterministic unless ?seed=N
-  // (or an explicit caller seed) says otherwise.
-  setS(freshState(seed === undefined ? DEFAULT_SEED : seed));
+  let runSeed = seed;
+  if (runSeed === undefined) {
+    runSeed = urlSeed !== null ? urlSeed : DEFAULT_SEED + runIndex;
+    runIndex++;
+  }
+  setS(freshState(runSeed));
   S.high = loadHigh();
   genWorld(S);
   refreshFirelines();
@@ -249,7 +261,7 @@ function frame(t) {
     // gentle attract mode: time flows, embers rise, no threats
     S.time += dt;
     S.trauma = Math.max(0, S.trauma - 2.4 * dt);
-    if (rng() < dt * 6 && S.hearth.fuel > 0) burst(CX + (rng() - 0.5) * 30, CY - 6, 1, '#FF9429', 40);
+    if (fxRng() < dt * 6 && S.hearth.fuel > 0) burst(CX + (fxRng() - 0.5) * 30, CY - 6, 1, '#FF9429', 40);
     for (const pt of S.particles) { pt.life -= dt; pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 160 * dt; }
     S.particles = S.particles.filter(pt => pt.life > 0);
   }
@@ -355,6 +367,10 @@ function boot() {
   const demo = params.get('demo');
   const shot = params.get('shot');
   const seedParam = params.get('seed');
+  if (seedParam !== null) {
+    const parsed = parseInt(seedParam, 10);
+    if (Number.isFinite(parsed)) urlSeed = parsed >>> 0;
+  }
   if (demo === 'action' || demo === 'day' || demo === 'gameover' || demo === 'victory') {
     applyDemo(demo);
     document.getElementById('title').classList.add('hidden');

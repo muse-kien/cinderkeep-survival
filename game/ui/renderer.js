@@ -7,7 +7,7 @@
 import { S, mouse } from '../core/state.js';
 import { CX, CY, WORLD, ARENA_R, TETHER, PYLON_LIGHT, FIRE } from '../core/palette.js';
 import { clamp, lerp, dist, rgbStr } from '../core/utils.js';
-import { rng } from '../core/rng.js';
+import { fxRng } from '../core/rng.js';
 import { firelinesCache, hearthLightRadius, isThawed } from '../world/map.js';
 import { ENEMY_DEFS } from '../entities/enemies.js';
 import { structureCost } from '../systems/crafting.js';
@@ -34,13 +34,16 @@ export function setCam(x, y) { camX = x; camY = y; }
 export function render(dt) {
   const W = canvas.width / devicePixelRatio, H = canvas.height / devicePixelRatio;
   const p = S.player;
-  // camera follows player with trauma shake (seeded, so shots reproduce)
+  // camera follows player with trauma shake. The shake draws come from
+  // the cosmetic fx stream: render() runs once per frame (even at zero
+  // shake), so drawing from the gameplay stream here would make its
+  // consumption depend on frame rate.
   camX = lerp(camX, clamp(p.x - W / 2, 0, WORLD - W), 0.12);
   camY = lerp(camY, clamp(p.y - H / 2, 0, WORLD - H), 0.12);
   if (W >= WORLD) camX = (WORLD - W) / 2;
   if (H >= WORLD) camY = (WORLD - H) / 2;
   const sh = S.trauma * S.trauma * 14;
-  const shX = (rng() - 0.5) * sh, shY = (rng() - 0.5) * sh;
+  const shX = (fxRng() - 0.5) * sh, shY = (fxRng() - 0.5) * sh;
   ctx2d.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
   ctx2d.clearRect(0, 0, W, H);
   ctx2d.save();
