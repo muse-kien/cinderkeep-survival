@@ -15,6 +15,19 @@
 - **Procedural everything** — canvas art, WebAudio sound effects and ambient wind/crackle; zero external assets, fully offline, keyboard + mouse.
 - **Demo hooks** — `?demo=action` (Day-3 night siege), `?demo=day` (fresh Day 1), `?demo=gameover`, `?demo=victory`, `?seed=N`, `?mute=1`.
 
+## Code layout (v2)
+
+The game is split into small single-responsibility ES modules — no build step, plain static files:
+
+- `game/core/` — `rng.js` (seeded mulberry32 PRNG; every random roll in the game flows through it), `utils.js`, `palette.js` (world constants + day/dusk/night palettes), `state.js` (live state + `freshState(seed)`), `audio.js` (procedural WebAudio).
+- `game/world/map.js` — seeded world generation and the Fireline network.
+- `game/entities/enemies.js` — the five shade types, night compositions and their AI.
+- `game/systems/` — `crafting.js`, `combat.js`, `dayNight.js` (cycle, fuel, vitals), `particles.js`, `score.js`.
+- `game/ui/` — `hud.js` (DOM overlay, minimap, hotbar, drawer, end screen) and `renderer.js` (canvas drawing + lighting).
+- `game/main.js` — browser entry: input, the frame loop, run flow and the `?demo=` hooks.
+
+Runs are deterministic: normal play uses a fixed default seed (override with `?seed=N`). The pure modules are covered by `test.mjs` at the repo root — run `node --test test.mjs`.
+
 ## Run it
 
 ```sh
